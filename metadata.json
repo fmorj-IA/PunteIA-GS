@@ -1,0 +1,6 @@
+{
+  "name": "PunteIA",
+  "description": "Plataforma inteligente de punteo fiscal, conciliación N:M de facturas y albaranes, control de tarifas de proveedores y gestión de reclamaciones.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

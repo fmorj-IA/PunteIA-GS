@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="1060" viewBox="0 0 800 1060">
+  <rect width="800" height="1060" fill="#ffffff"/>
+  <rect x="32" y="32" width="736" height="996" fill="none" stroke="#cbd5e1" stroke-width="2"/>
+  <rect x="32" y="32" width="736" height="110" fill="#064e3b"/>
+  <text x="64" y="82" font-family="system-ui, sans-serif" font-size="28" font-weight="700" fill="#ffffff">DISTRIBUCIONES LÓPEZ S.L.</text>
+  <text x="736" y="82" text-anchor="end" font-family="monospace" font-size="20" font-weight="700" fill="#6ee7b7">FAC-2026-0798 (OK)</text>
+  <text x="64" y="190" font-family="system-ui, sans-serif" font-size="15" fill="#0f172a">Fecha: 05/12/2026 · Total: 142,00 € · Sin discrepancias</text>
+  <text x="64" y="245" font-family="system-ui, sans-serif" font-size="14" fill="#334155">TOM-3K · Tomate Triturado Natural Lata 3kg · 20 ud · 4,20 € · 84,00 €</text>
+  <text x="64" y="285" font-family="system-ui, sans-serif" font-size="14" fill="#334155">LEC-6U · Leche Entera UHT Pack 6x1L · 10 cajas · 5,80 € · 58,00 €</text>
+  <text x="64" y="990" font-family="system-ui, sans-serif" font-size="12" fill="#94a3b8">Factura aprobada de demostración PunteIA (Modo Demo)</text>
+</svg>

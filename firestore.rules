@@ -1,0 +1,366 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core primitives
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isVerifiedUser() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function userWorkspaceExists(userId) {
+      return existsAfter(/databases/$(database)/documents/users/$(userId));
+    }
+
+    function isNullableString(val, maxLen) {
+      return val == null || (val is string && val.size() <= maxLen);
+    }
+
+    function isNullableNumber(val) {
+      return val == null || val is number;
+    }
+
+    function isValidDateString(val) {
+      return val is string && val.size() == 10 && val.matches('^\\d{4}-\\d{2}-\\d{2}$');
+    }
+
+    // Entity validation blueprints
+    function isValidUserWorkspace(data, userId) {
+      return data.keys().hasAll(['ownerId', 'displayName', 'locale', 'theme', 'demoSeeded', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'displayName', 'locale', 'theme', 'demoSeeded', 'createdAt', 'updatedAt'])
+        && data.ownerId is string
+        && data.ownerId == userId
+        && data.ownerId == request.auth.uid
+        && data.displayName is string && data.displayName.size() <= 120
+        && data.locale in ['es', 'en']
+        && data.theme in ['light', 'dark']
+        && data.demoSeeded is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidFiscalSettings(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'priceHikeThresholdPct', 'mathToleranceCents',
+          'dateWindowDays', 'autoApproveBalanced', 'currency',
+          'companyName', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'priceHikeThresholdPct', 'mathToleranceCents',
+          'dateWindowDays', 'autoApproveBalanced', 'currency',
+          'companyName', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string
+        && data.ownerId == userId
+        && data.ownerId == request.auth.uid
+        && data.priceHikeThresholdPct is number && data.priceHikeThresholdPct >= 0 && data.priceHikeThresholdPct <= 100
+        && data.mathToleranceCents is number && data.mathToleranceCents >= 0 && data.mathToleranceCents <= 1000
+        && data.dateWindowDays is number && data.dateWindowDays >= 1 && data.dateWindowDays <= 365
+        && data.autoApproveBalanced is bool
+        && data.currency in ['EUR', 'USD', 'GBP']
+        && data.companyName is string && data.companyName.size() <= 160
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSupplier(data, userId) {
+      return data.keys().hasAll(['ownerId', 'name', 'category', 'notes', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'name', 'taxId', 'contactEmail', 'contactPhone', 'category', 'notes', 'createdAt', 'updatedAt'])
+        && data.ownerId is string
+        && data.ownerId == userId
+        && data.ownerId == request.auth.uid
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 160
+        && (!('taxId' in data) || isNullableString(data.taxId, 40))
+        && (!('contactEmail' in data) || isNullableString(data.contactEmail, 160))
+        && (!('contactPhone' in data) || isNullableString(data.contactPhone, 40))
+        && data.category is string && data.category.size() <= 80
+        && data.notes is string && data.notes.size() <= 1000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPriceCatalogEntry(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'supplierId', 'description', 'unit',
+          'unitPrice', 'effectiveDate', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'supplierId', 'supplierSku', 'description', 'unit',
+          'unitPrice', 'effectiveDate', 'sourceDocId', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string
+        && data.ownerId == userId
+        && data.ownerId == request.auth.uid
+        && isValidId(data.supplierId)
+        && (!('supplierSku' in data) || isNullableString(data.supplierSku, 80))
+        && data.description is string && data.description.size() >= 1 && data.description.size() <= 240
+        && data.unit is string && data.unit.size() >= 1 && data.unit.size() <= 32
+        && data.unitPrice is number && data.unitPrice >= 0 && data.unitPrice <= 1000000
+        && isValidDateString(data.effectiveDate)
+        && (!('sourceDocId' in data) || isNullableString(data.sourceDocId, 128))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidFiscalDocument(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'supplierName', 'docType', 'isCreditNote',
+          'linkedAlbaranIds', 'taxBreakdown', 'fileUrl', 'fileMimeType',
+          'fileHash', 'status', 'lines', 'alerts', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'supplierId', 'supplierName', 'supplierTaxId',
+          'docType', 'docNumber', 'docDate', 'totalAmount', 'isCreditNote',
+          'matchedInvoiceId', 'linkedAlbaranIds', 'taxBreakdown',
+          'globalDiscountAmount', 'shippingOrChargesAmount', 'withholdingAmount',
+          'fileUrl', 'fileMimeType', 'fileHash', 'status', 'handwrittenNotes',
+          'lines', 'alerts', 'aiModel', 'aiLatencyMs', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string
+        && data.ownerId == userId
+        && data.ownerId == request.auth.uid
+        && (!('supplierId' in data) || data.supplierId == null || isValidId(data.supplierId))
+        && data.supplierName is string && data.supplierName.size() <= 160
+        && (!('supplierTaxId' in data) || isNullableString(data.supplierTaxId, 40))
+        && data.docType in ['albaran', 'factura']
+        && (!('docNumber' in data) || isNullableString(data.docNumber, 80))
+        && (!('docDate' in data) || data.docDate == null || isValidDateString(data.docDate))
+        && (!('totalAmount' in data) || isNullableNumber(data.totalAmount))
+        && data.isCreditNote is bool
+        && (!('matchedInvoiceId' in data) || data.matchedInvoiceId == null || isValidId(data.matchedInvoiceId))
+        && data.linkedAlbaranIds is list && data.linkedAlbaranIds.size() <= 50
+        && (data.linkedAlbaranIds.size() == 0 || data.linkedAlbaranIds[0] is string)
+        && data.taxBreakdown is list && data.taxBreakdown.size() <= 20
+        && (data.taxBreakdown.size() == 0 || data.taxBreakdown[0] is map)
+        && (!('globalDiscountAmount' in data) || isNullableNumber(data.globalDiscountAmount))
+        && (!('shippingOrChargesAmount' in data) || isNullableNumber(data.shippingOrChargesAmount))
+        && (!('withholdingAmount' in data) || isNullableNumber(data.withholdingAmount))
+        && data.fileUrl is string && data.fileUrl.size() <= 200000
+        && data.fileMimeType is string && data.fileMimeType.size() <= 80
+        && data.fileHash is string && data.fileHash.size() >= 1 && data.fileHash.size() <= 128
+        && data.status in ['processing', 'needs_review', 'approved', 'disputed']
+        && (!('handwrittenNotes' in data) || isNullableString(data.handwrittenNotes, 1000))
+        && data.lines is list && data.lines.size() <= 200
+        && (data.lines.size() == 0 || data.lines[0] is map)
+        && data.alerts is list && data.alerts.size() <= 100
+        && (data.alerts.size() == 0 || data.alerts[0] is map)
+        && (!('aiModel' in data) || isNullableString(data.aiModel, 80))
+        && (!('aiLatencyMs' in data) || isNullableNumber(data.aiLatencyMs))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidClaimRecord(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'documentId', 'docNumber', 'supplierName', 'status',
+          'claimedAmount', 'recoveredAmount', 'summary', 'claimMessage',
+          'notes', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'documentId', 'docNumber', 'supplierId', 'supplierName', 'status',
+          'claimedAmount', 'recoveredAmount', 'summary', 'claimMessage',
+          'notes', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string
+        && data.ownerId == userId
+        && data.ownerId == request.auth.uid
+        && isValidId(data.documentId)
+        && data.docNumber is string && data.docNumber.size() <= 80
+        && (!('supplierId' in data) || data.supplierId == null || isValidId(data.supplierId))
+        && data.supplierName is string && data.supplierName.size() <= 160
+        && data.status in ['open', 'sent', 'credit_received', 'closed']
+        && data.claimedAmount is number && data.claimedAmount >= 0 && data.claimedAmount <= 10000000
+        && data.recoveredAmount is number && data.recoveredAmount >= 0 && data.recoveredAmount <= 10000000
+        && data.summary is string && data.summary.size() <= 500
+        && data.claimMessage is string && data.claimMessage.size() <= 4000
+        && data.notes is string && data.notes.size() <= 2000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // User Workspace root
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserWorkspace(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserWorkspace(incoming(), userId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'locale', 'theme', 'demoSeeded', 'updatedAt']);
+
+      // Fiscal settings
+      match /settings/{settingId} {
+        allow get: if isValidId(userId) && isValidId(settingId) && isOwner(userId);
+        allow create: if isValidId(userId) && isValidId(settingId)
+          && isOwner(userId)
+          && isValidFiscalSettings(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && userWorkspaceExists(userId);
+        allow update: if isValidId(userId) && isValidId(settingId)
+          && isOwner(userId)
+          && isValidFiscalSettings(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'priceHikeThresholdPct', 'mathToleranceCents', 'dateWindowDays',
+            'autoApproveBalanced', 'currency', 'companyName', 'updatedAt'
+          ])
+          && userWorkspaceExists(userId);
+      }
+
+      // Suppliers directory
+      match /suppliers/{supplierId} {
+        allow get: if isValidId(userId) && isValidId(supplierId) && isOwner(userId);
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(supplierId)
+          && isOwner(userId)
+          && isValidSupplier(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && userWorkspaceExists(userId);
+        allow update: if isValidId(userId) && isValidId(supplierId)
+          && isOwner(userId)
+          && isValidSupplier(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'name', 'taxId', 'contactEmail', 'contactPhone', 'category', 'notes', 'updatedAt'
+          ])
+          && userWorkspaceExists(userId);
+        allow delete: if isValidId(userId) && isValidId(supplierId) && isOwner(userId);
+      }
+
+      // Price catalog
+      match /priceCatalog/{entryId} {
+        allow get: if isValidId(userId) && isValidId(entryId) && isOwner(userId);
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(entryId)
+          && isOwner(userId)
+          && isValidPriceCatalogEntry(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && userWorkspaceExists(userId)
+          && existsAfter(/databases/$(database)/documents/users/$(userId)/suppliers/$(incoming().supplierId));
+        allow update: if isValidId(userId) && isValidId(entryId)
+          && isOwner(userId)
+          && isValidPriceCatalogEntry(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().supplierId == existing().supplierId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'supplierSku', 'description', 'unit', 'unitPrice', 'effectiveDate', 'sourceDocId', 'updatedAt'
+          ])
+          && userWorkspaceExists(userId);
+        allow delete: if isValidId(userId) && isValidId(entryId) && isOwner(userId);
+      }
+
+      // Fiscal documents (invoices & delivery notes)
+      match /documents/{docId} {
+        allow get: if isValidId(userId) && isValidId(docId) && isOwner(userId);
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(docId)
+          && isOwner(userId)
+          && isValidFiscalDocument(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && userWorkspaceExists(userId);
+        allow update: if isValidId(userId) && isValidId(docId)
+          && isOwner(userId)
+          && isValidFiscalDocument(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().docType == existing().docType
+          && incoming().fileHash == existing().fileHash
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && userWorkspaceExists(userId)
+          && (
+            // Action 1: Edit document fiscal header, lines, links, and alerts (non-approved invoices or albaranes)
+            (
+              (existing().docType == 'albaran' || existing().status != 'approved')
+              && incoming().diff(existing()).affectedKeys().hasOnly([
+                'supplierId', 'supplierName', 'supplierTaxId', 'docNumber', 'docDate',
+                'totalAmount', 'isCreditNote', 'linkedAlbaranIds', 'taxBreakdown',
+                'globalDiscountAmount', 'shippingOrChargesAmount', 'withholdingAmount',
+                'handwrittenNotes', 'lines', 'alerts', 'status', 'updatedAt'
+              ])
+            )
+            // Action 2: Link or unlink an albaran to an invoice
+            || (
+              existing().docType == 'albaran'
+              && incoming().diff(existing()).affectedKeys().hasOnly(['matchedInvoiceId', 'updatedAt'])
+            )
+            // Action 3: Reopen an approved invoice back to needs_review or disputed
+            || (
+              existing().status == 'approved'
+              && incoming().status in ['needs_review', 'disputed']
+              && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'alerts', 'updatedAt'])
+            )
+          );
+        allow delete: if isValidId(userId) && isValidId(docId) && isOwner(userId);
+      }
+
+      // Supplier dispute claims (terminal lock when status == 'closed')
+      match /claims/{claimId} {
+        allow get: if isValidId(userId) && isValidId(claimId) && isOwner(userId);
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(claimId)
+          && isOwner(userId)
+          && isValidClaimRecord(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && userWorkspaceExists(userId)
+          && existsAfter(/databases/$(database)/documents/users/$(userId)/documents/$(incoming().documentId));
+        allow update: if isValidId(userId) && isValidId(claimId)
+          && isOwner(userId)
+          && existing().status != 'closed'
+          && isValidClaimRecord(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().documentId == existing().documentId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && userWorkspaceExists(userId)
+          && (
+            // Action 1: Progress claim lifecycle, recovered amount, message, and notes
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'status', 'claimedAmount', 'recoveredAmount', 'summary', 'claimMessage', 'notes', 'updatedAt'
+            ])
+          );
+        allow delete: if isValidId(userId) && isValidId(claimId) && isOwner(userId);
+      }
+    }
+  }
+}

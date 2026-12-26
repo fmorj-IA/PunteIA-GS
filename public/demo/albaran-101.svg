@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="1060" viewBox="0 0 800 1060">
+  <rect width="800" height="1060" fill="#fffdf7"/>
+  <rect x="32" y="32" width="736" height="996" fill="none" stroke="#d6d3d1" stroke-width="2"/>
+  <text x="64" y="92" font-family="system-ui, sans-serif" font-size="26" font-weight="700" fill="#1c1917">DISTRIBUCIONES LÓPEZ S.L.</text>
+  <text x="736" y="92" text-anchor="end" font-family="monospace" font-size="20" font-weight="700" fill="#0369a1">ALBARÁN ALB-2026-101</text>
+  <text x="64" y="124" font-family="system-ui, sans-serif" font-size="14" fill="#57534e">Fecha entrega: 08/12/2026 · Muelle de carga principal</text>
+
+  <line x1="64" y1="165" x2="736" y2="165" stroke="#a8a29e" stroke-width="2"/>
+  <text x="64" y="210" font-family="system-ui, sans-serif" font-size="15" fill="#1c1917">ACE-5L · Aceite de Oliva Virgen Extra 5L — 10 cajas (tachado: 8)</text>
+  <line x1="418" y1="204" x2="490" y2="204" stroke="#dc2626" stroke-width="3"/>
+  <text x="64" y="255" font-family="system-ui, sans-serif" font-size="15" fill="#1c1917">HAR-25K · Harina de Fuerza Panadera 25kg — 6 sacos</text>
+
+  <rect x="64" y="340" width="672" height="110" rx="8" fill="#fef2f2" stroke="#dc2626" stroke-width="2" stroke-dasharray="8 6"/>
+  <text x="88" y="385" font-family="cursive, sans-serif" font-size="24" font-weight="700" fill="#b91c1c" transform="rotate(-1.5 88 385)">Nota manuscrita en muelle: Faltan 2 cajas de Aceite 5L</text>
+  <text x="88" y="425" font-family="cursive, sans-serif" font-size="16" fill="#991b1b">Firmado recepción almacén — 08/12</text>
+
+  <text x="64" y="990" font-family="system-ui, sans-serif" font-size="12" fill="#78716c">Albarán de demostración PunteIA (Modo Demo)</text>
+</svg>

@@ -1,0 +1,415 @@
+{
+  "entities": {
+    "UserWorkspace": {
+      "title": "UserWorkspace",
+      "description": "Private workspace preferences and onboarding state for an authenticated user.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "locale": {
+          "type": "string",
+          "enum": ["es", "en"]
+        },
+        "theme": {
+          "type": "string",
+          "enum": ["light", "dark"]
+        },
+        "demoSeeded": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "displayName", "locale", "theme", "demoSeeded", "createdAt", "updatedAt"]
+    },
+    "FiscalSettings": {
+      "title": "FiscalSettings",
+      "description": "Per-user fiscal reconciliation tolerances and threshold rules.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "priceHikeThresholdPct": {
+          "type": "number"
+        },
+        "mathToleranceCents": {
+          "type": "number"
+        },
+        "dateWindowDays": {
+          "type": "number"
+        },
+        "autoApproveBalanced": {
+          "type": "boolean"
+        },
+        "currency": {
+          "type": "string",
+          "enum": ["EUR", "USD", "GBP"]
+        },
+        "companyName": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "priceHikeThresholdPct",
+        "mathToleranceCents",
+        "dateWindowDays",
+        "autoApproveBalanced",
+        "currency",
+        "companyName",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Supplier": {
+      "title": "Supplier",
+      "description": "Supplier fiscal profile managed by a user.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "taxId": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "contactEmail": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "contactPhone": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "category": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "name", "category", "notes", "createdAt", "updatedAt"]
+    },
+    "PriceCatalogEntry": {
+      "title": "PriceCatalogEntry",
+      "description": "Agreed or historical unit price entry for a supplier item.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "supplierId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "supplierSku": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 240
+        },
+        "unit": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32
+        },
+        "unitPrice": {
+          "type": "number"
+        },
+        "effectiveDate": {
+          "type": "string",
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "sourceDocId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "supplierId", "description", "unit", "unitPrice", "effectiveDate", "createdAt", "updatedAt"]
+    },
+    "FiscalDocument": {
+      "title": "FiscalDocument",
+      "description": "Invoice or delivery note with extracted line items, tax breakdown, and reconciliation alerts.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "supplierId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "supplierName": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "supplierTaxId": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "docType": {
+          "type": "string",
+          "enum": ["albaran", "factura"]
+        },
+        "docNumber": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "docDate": {
+          "type": "string",
+          "maxLength": 10
+        },
+        "totalAmount": {
+          "type": "number"
+        },
+        "isCreditNote": {
+          "type": "boolean"
+        },
+        "matchedInvoiceId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "linkedAlbaranIds": {
+          "type": "array"
+        },
+        "taxBreakdown": {
+          "type": "array"
+        },
+        "globalDiscountAmount": {
+          "type": "number"
+        },
+        "shippingOrChargesAmount": {
+          "type": "number"
+        },
+        "withholdingAmount": {
+          "type": "number"
+        },
+        "fileUrl": {
+          "type": "string",
+          "maxLength": 200000
+        },
+        "fileMimeType": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "fileHash": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "status": {
+          "type": "string",
+          "enum": ["processing", "needs_review", "approved", "disputed"]
+        },
+        "handwrittenNotes": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "lines": {
+          "type": "array"
+        },
+        "alerts": {
+          "type": "array"
+        },
+        "aiModel": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "aiLatencyMs": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "supplierName",
+        "docType",
+        "isCreditNote",
+        "linkedAlbaranIds",
+        "taxBreakdown",
+        "fileUrl",
+        "fileMimeType",
+        "fileHash",
+        "status",
+        "lines",
+        "alerts",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ClaimRecord": {
+      "title": "ClaimRecord",
+      "description": "Formal supplier dispute claim generated from detected invoice alerts.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "documentId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "docNumber": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "supplierId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "supplierName": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "status": {
+          "type": "string",
+          "enum": ["open", "sent", "credit_received", "closed"]
+        },
+        "claimedAmount": {
+          "type": "number"
+        },
+        "recoveredAmount": {
+          "type": "number"
+        },
+        "summary": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "claimMessage": {
+          "type": "string",
+          "maxLength": 4000
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "documentId",
+        "docNumber",
+        "supplierName",
+        "status",
+        "claimedAmount",
+        "recoveredAmount",
+        "summary",
+        "claimMessage",
+        "notes",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserWorkspace" },
+      "description": "User workspace preferences and onboarding state"
+    },
+    "/users/{userId}/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/FiscalSettings" },
+      "description": "Fiscal reconciliation tolerance rules and preferences"
+    },
+    "/users/{userId}/suppliers/{supplierId}": {
+      "schema": { "$ref": "#/entities/Supplier" },
+      "description": "Suppliers directory isolated per user"
+    },
+    "/users/{userId}/priceCatalog/{entryId}": {
+      "schema": { "$ref": "#/entities/PriceCatalogEntry" },
+      "description": "Agreed and historical supplier unit prices"
+    },
+    "/users/{userId}/documents/{docId}": {
+      "schema": { "$ref": "#/entities/FiscalDocument" },
+      "description": "Extracted invoices and delivery notes with reconciliation alerts"
+    },
+    "/users/{userId}/claims/{claimId}": {
+      "schema": { "$ref": "#/entities/ClaimRecord" },
+      "description": "Supplier dispute claims and recovery tracking"
+    }
+  }
+}
